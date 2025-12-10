@@ -9,6 +9,58 @@
 8 user ----- usuario que va a ejecutar el comando (solo se pone si somos root)
 9 command -- comando o script a ejecutar
 
+1.Ansible
+Instalar Ansible en Ubuntu / Debian.
+sudo apt update
+sudo apt install ansible -y
+
+ansible --version
+
+Instalar Ansible en CentOS / Rocky / AlmaLinux.
+sudo dnf install epel-release -y
+sudo dnf install ansible -y
+
+- name: Actualizar repos e instalar bashtop en DigitalOcean
+  hosts: digitalocean
+  become: yes
+
+  tasks:
+
+    - name: Actualizar lista de paquetes
+      apt:
+        update_cache: yes
+
+    - name: Actualizar paquetes instalados
+      apt:
+        upgrade: yes
+
+    - name: Crear usuario adrian123
+      user:
+        name: adrian123
+        state: present
+        shell: /bin/bash
+        groups: sudo
+        append: yes
+
+    - name: Asegurar que el usuario tiene permisos sudo sin contraseña (opcional)
+      copy:
+        dest: /etc/sudoers.d/adrian123
+        content: "adrian123 ALL=(ALL) NOPASSWD:ALL"
+        owner: root
+        group: root
+        mode: '0440'
+
+    - name: Instalar dependencias para bashtop
+      apt:
+        name: python3
+        state: present
+
+    - name: Instalar bashtop
+      apt:
+        name: bashtop
+        state: present
+
+2.Playbook
 Playbook
 - name: Crear usuario y instalar Notepad++ en Windows
   hosts: windows
@@ -39,3 +91,428 @@ Playbook
         path: C:\Temp\npp_installer.exe
         arguments: /S
         state: present
+
+winget install notepad++
+
+
+3. Keepalived
+Instalar Keepalived en Ubuntu / Debian
+sudo apt update
+sudo apt install keepalived -y
+keepalived --version
+sudo systemctl start keepalived
+sudo systemctl enable keepalived
+
+Instalar Keepalived en CentOS / Rocky / AlmaLinux
+sudo dnf install keepalived -y
+sudo systemctl start keepalived
+sudo systemctl enable keepalived
+
+4. snort
+sudo apt update
+sudo apt install snort -y
+sudo systemctl start snort
+sudo systemctl enable snort
+sudo systemctl status snort
+
+sudo nano /etc/snort/rules/local.rules
+alert tcp any any -> any 22 (msg:"Trafico SSH detectado"; sid:1000001; rev:1;)
+alert tcp any any -> any 80 (msg:"Trafico HTTP detectado"; sid:1000002; rev:1;)
+alert icmp any any -> any any (msg:"Trafico ICMP detectado"; sid:1000003; rev:1;)
+
+verificar
+ip a o ifconfig
+sudo snort -A console -q -c /etc/snort/snort.conf -i eth0
+
+sudo apt install ufw -y
+sudo systemctl start ufw
+sudo systemctl enable ufw
+sudo systemctl status ufw
+
+sudo ufw deny 22/tcp
+sudo ufw deny 80/tcp
+sudo ufw deny proto icmp
+# O para bloquear todo ping:
+echo "net/ipv4/icmp_echo_ignore_all=1" | sudo tee -a /etc/sysctl.conf
+sudo sysctl -p
+
+sudo iptables -A INPUT -p tcp --dport 22 -j DROP
+sudo iptables -A INPUT -p tcp --dport 80 -j DROP
+sudo iptables -A INPUT -p icmp -j DROP
+
+verificar
+ip a o ifconfig
+sudo snort -A console -q -c /etc/snort/snort.conf -i eth0
+
+nmap -p 22,80 <IP-de-esta-maquina>
+ping <IP-de-esta-maquina>
+
+Activar
+sudo ufw status numbered
+sudo ufw allow 22/tcp
+sudo ufw allow 80/tcp
+
+
+5.Instalacion y configuracion de Docker
+sudo apt update
+sudo apt install docker.io -y
+sudo systemctl status docker
+sudo systemctl start docker
+sudo systemctl enable docker
+docker --version
+docker pull nginx
+sudo mkdir -p /home/website
+sudo chmod 777 /home/website
+docker run -d --name miweb -p 8888:80 -v /home/website:/usr/share/nginx/html nginx
+docker ps
+nano /home/website/index.html
+script:
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Mi Página</title>
+</head>
+<body>
+    <h1>Nombre: Gabriel Ramirez</h1>
+    <h2>Matrícula: 2025-1352</h2>
+    <h3>Asignatura: SO3</h3>
+</body>
+</html>
+http://172.17.0.1:8888
+
+Wordpress
+Instalar docker y docker compose
+sudo apt update && sudo apt install docker.io docker-compose -y
+
+Crear la carpeta y dentro crear el archivo `docker-compose.yml`
+mkdir wordpress_docker
+cd wordpress_docker
+nano docker-compose.yml
+
+dentro del archivo 
+version: '3.8'
+
+services:
+  db:
+    image: mysql:latest
+    container_name: wordpress_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wordpress_user
+      MYSQL_PASSWORD: wordpress_password
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - wordpress_network
+
+  wordpress:
+    image: wordpress:latest
+    container_name: wordpress_app
+    restart: always
+    depends_on:
+      - db
+    ports:
+      - "8080:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: wordpress_user
+      WORDPRESS_DB_PASSWORD: wordpress_password
+      WORDPRESS_DB_NAME: wordpress
+    volumes:
+      - wordpress_data:/var/www/html
+    networks:
+      - wordpress_network
+
+volumes:
+  db_data:  # <-- Aquí declaras el volumen
+  wordpress_data:
+
+networks:
+  wordpress_network:
+
+
+Luego ejecutamos el despliegue con 
+docker-compose up -d
+
+Acceder al navegador 
+http://localhost:8080
+entrar a wordpress
+
+verificar en el portainer el contenedor
+http://localhost:9000
+
+6. crear playbook
+# Instalar doctl
+sudo snap install doctl
+
+# Autenticarse
+doctl auth init
+
+# Crear droplet
+doctl compute droplet create ansible-vm \
+  --image ubuntu-22-04-x64 \
+  --size s-1vcpu-512mb-10gb \
+  --region nyc1 \
+  --ssh-keys [tu-id-ssh] \
+  --wait
+
+Obtener IP del servidor
+
+Instalar Ansible:
+bash
+# Ubuntu/Debian
+sudo apt update
+sudo apt install ansible -y
+
+ansible --version
+
+mkdir practica-ansible
+cd practica-ansible
+
+nano inventory.ini
+[digitalocean]
+159.203.180.10 ansible_user=root ansible_ssh_private_key_file=~/.ssh/id_rsa
+
+# O si usaste contraseña:
+# 159.203.180.10 ansible_user=root ansible_ssh_pass=tu-contraseña
+
+ansible digitalocean -i inventory.ini -m ping
+
+mkdir ~/practica-ansible-digitalocean
+cd ~/practica-ansible-digitalocean
+nano playbook.yml
+- name: Configurar servidor DigitalOcean y instalar bashtop
+  hosts: digitalocean
+  become: yes
+  tasks:
+  
+  - name: Actualizar cache de apt
+    apt:
+      update_cache: yes
+      cache_valid_time: 3600
+
+  - name: Actualizar todos los paquetes
+    apt:
+      upgrade: dist
+      autoremove: yes
+
+  - name: Crear usuario adrian123
+    user:
+      name: adrian123
+      state: present
+      shell: /bin/bash
+      create_home: yes
+      home: /home/adrian123
+      groups: sudo
+      append: yes
+
+  - name: Establecer contraseña para usuario adrian123
+    user:
+      name: adrian123
+      password: "{{ 'teletubies123' | password_hash('sha512') }}"
+
+  - name: Configurar sudo sin contraseña para adrian123
+    lineinfile:
+      path: /etc/sudoers.d/adrian123
+      line: 'adrian123 ALL=(ALL) NOPASSWD:ALL'
+      create: yes
+      validate: 'visudo -cf %s'
+
+  - name: Instalar dependencias para bashtop
+    apt:
+      name:
+        - git
+        - python3
+        - python3-psutil
+      state: present
+
+  - name: Clonar repositorio de bashtop
+    git:
+      repo: 'https://github.com/aristocratos/bashtop.git'
+      dest: /opt/bashtop
+      clone: yes
+      update: no
+
+  - name: Crear enlace simbólico de bashtop
+    file:
+      src:
+
+Ejecutar el playbook
+
+# Ejecutar playbook completo
+ansible-playbook -i inventory.ini playbook.yml
+
+# Con output detallado
+ansible-playbook -i inventory.ini playbook.yml -v
+
+# Con tags específicos
+ansible-playbook -i inventory.ini playbook.yml --tags "user,install"
+
+ssh adrian123@159.203.180.10
+
+Comandos de verificación en Ansible:
+
+# Verificar usuario creado
+ansible digitalocean -i inventory.ini -m shell -a "id adrian123"
+
+# Verificar si bashtop está instalado
+ansible digitalocean -i inventory.ini -m shell -a "which bashtop"
+
+# Verificar grupos del usuario
+ansible digitalocean -i inventory.ini -m shell -a "groups adrian123"
+
+7. Samba como Controlador de Dominio
+sudo apt update
+sudo apt install samba winbind krb5-config krb5-user -y
+
+sudo cp /etc/samba/smb.conf /etc/samba/smb.conf.backup
+
+sudo nano /etc/samba/smb.conf
+[global]
+   workgroup = MIFRMA
+   netbios name = SAMBA-DC
+   server role = active directory domain controller
+   realm = MIFRMA.LOCAL
+   dns forwarder = 8.8.8.8
+
+   # Logging
+   log file = /var/log/samba/%m.log
+   log level = 1
+
+   # Seguridad
+   security = ADS
+   encrypt passwords = yes
+
+   # Kerberos
+   kerberos method = system keytab
+
+   # SYSVOL
+   path = /var/lib/samba/sysvol
+   read only = no
+
+   # Dominio
+   domain master = yes
+   preferred master = yes
+   domain logons = yes
+
+# Compartida NETLOGON (scripts de inicio)
+[netlogon]
+   path = /var/lib/samba/sysvol/mifrma.local/scripts
+   read only = no
+
+# Compartida SYSVOL (políticas de grupo)
+[sysvol]
+   path = /var/lib/samba/sysvol
+   read only = no
+
+# Carpeta compartida para la práctica
+[compartida]
+   path = /srv/compartida
+   read only = no
+   browsable = yes
+   writable = yes
+   create mask = 0775
+   directory mask = 0775
+   valid users = @"MIFRMA\Domain Users"
+
+# Crear directorios para Samba
+sudo mkdir -p /srv/compartida
+sudo mkdir -p /var/lib/samba/sysvol/mifrma.local/scripts
+
+# Dar permisos
+sudo chmod -R 775 /srv/compartida
+sudo chown -R root:root /srv/compartida
+
+ Configurar Kerberos
+sudo nano /etc/krb5.conf
+[libdefaults]
+    default_realm = MIFRMA.LOCAL
+    dns_lookup_realm = false
+    dns_lookup_kdc = true
+
+[realms]
+    MIFRMA.LOCAL = {
+        kdc = SAMBA-DC.MIFRMA.LOCAL
+        admin_server = SAMBA-DC.MIFRMA.LOCAL
+        default_domain = MIFRMA.LOCAL
+    }
+
+[domain_realm]
+    .mifrma.local = MIFRMA.LOCAL
+    mifrma.local = MIFRMA.LOCAL
+
+# Instalar bind9
+sudo apt install bind9 dnsutils -y
+
+# O usar el DNS de Samba
+sudo systemctl disable systemd-resolved
+sudo systemctl stop systemd-resolved
+
+# Configurar resolv.conf
+sudo nano /etc/resolv.conf           
+nameserver 127.0.0.1
+nameserver 8.8.8.8
+search mifrma.local
+
+Configurar red del servidor:
+
+# Ver IP actual
+ip addr show
+
+# Configurar IP estática (ejemplo)
+sudo nano /etc/netplan/01-netcfg.yaml
+
+network:
+  version: 2
+  ethernets:
+    eth0:
+      addresses:
+        - 192.168.1.100/24
+      gateway4: 192.168.1.1
+      nameservers:
+        addresses: [127.0.0.1, 8.8.8.8]
+        search: [mifrma.local]
+
+Inicializar dominio Samba:
+
+# Probar configuración
+sudo testparm
+
+# Si es primera vez, crear dominio
+sudo samba-tool domain provision --use-rfc2307 \
+    --interactive --realm=MIFRMA.LOCAL \
+    --domain=MIFRMA --server-role=dc \
+    --dns-backend=SAMBA_INTERNAL \
+    --adminpass=P@ssw0rd123
+
+# Reiniciar servicios
+sudo systemctl stop smbd nmbd winbind
+sudo systemctl disable smbd nmbd winbind
+sudo systemctl unmask samba-ad-dc
+sudo systemctl enable samba-ad-dc
+sudo systemctl start samba-ad-dc
+
+# Ver estado
+sudo systemctl status samba-ad-dc
+
+Crear usuarios de dominio:
+
+# Crear usuario administrador
+sudo samba-tool user create admin P@ssw0rd123 --given-name=Admin --surname=User
+
+# Crear usuario normal
+sudo samba-tool user create usuario1 P@ssw0rd123 --given-name=Usuario --surname=Uno
+
+# Agregar a grupos
+sudo samba-tool group addmembers "Domain Admins" admin
+sudo samba-tool group addmembers "Domain Users" usuario1
+
+# Ver usuarios
+sudo samba-tool user list
+
+Ver archivo smb.conf
+
+sudo cat /etc/samba/smb.conf | grep -E "workgroup|realm|domain"
+
