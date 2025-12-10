@@ -8,3 +8,34 @@
 7
 8 user ----- usuario que va a ejecutar el comando (solo se pone si somos root)
 9 command -- comando o script a ejecutar
+
+Playbook
+- name: Crear usuario y instalar Notepad++ en Windows
+  hosts: windows
+  gather_facts: no
+
+  tasks:
+
+    - name: Crear usuario en Windows
+      ansible.windows.win_user:
+        name: usuario1
+        password: "Password123!"
+        state: present
+
+    - name: Agregar usuario al grupo Administradores
+      ansible.windows.win_group_membership:
+        name: Administrators
+        members:
+          - usuario1
+        state: present
+
+    - name: Descargar instalador de Notepad++
+      ansible.windows.win_get_url:
+        url: https://github.com/notepad-plus-plus/notepad-plus-plus/releases/latest/download/npp.8.6.8.Installer.x64.exe
+        dest: C:\Temp\npp_installer.exe
+
+    - name: Instalar Notepad++
+      ansible.windows.win_package:
+        path: C:\Temp\npp_installer.exe
+        arguments: /S
+        state: present
